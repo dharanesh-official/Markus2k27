@@ -5,7 +5,7 @@ import fs from 'fs'
 import helmet from 'helmet'
 import multer from 'multer'
 import path from 'path'
-import { fileURLToPath } from 'url'
+import { connectDatabase } from './config/db.js'
 import { env } from './config/env.js'
 import { apiRateLimiter } from './middleware/rateLimit.js'
 import adminEventsRoutes from './routes/adminEvents.js'
@@ -13,9 +13,22 @@ import adminSettingsRoutes from './routes/adminSettings.js'
 import adminUsersRoutes from './routes/adminUsers.js'
 import authRoutes from './routes/auth.js'
 import publicRoutes from './routes/public.js'
+import { ensureSeedData } from './seed/seedData.js'
 
-const __filename = fileURLToPath(import.meta.url)
-const __dirname = path.dirname(__filename)
+let dbReadyPromise: Promise<void> | null = null
+
+async function ensureDbReady(): Promise<void> {
+  if (!dbReadyPromise) {
+    dbReadyPromise = (async () => {
+      await connectDatabase()
+      await ensureSeedData()
+    })().catch((err) => {
+      dbReadyPromise = null
+      throw err
+    })
+  }
+  return dbReadyPromise
+}
 
 export function createApp() {
   const app = express()
@@ -43,10 +56,9 @@ export function createApp() {
   )
 
   app.use((req, res, next) => {
-    const host = req.get('host')
-    const sameHostOrigin = host ? `${req.protocol}://${host}` : null
-    const dynamicOrigins = sameHostOrigin
-      ? [...env.clientOrigins, sameHostOrigin]
+    const host = req.get('x-forwarded-host') || req.get('host')
+    const dynamicOrigins = host
+      ? [...env.clientOrigins, `${req.protocol}://${host}`, `https://${host}`]
       : env.clientOrigins
 
     return cors({
@@ -65,8 +77,41 @@ export function createApp() {
 
   app.use('/api', apiRateLimiter)
 
-  app.get('/api/health', (_req, res) => {
-    res.json({ ok: true })
+  app.get('/api/health', async (_req, res) => {
+    if (env.configErrors.length > 0) {
+      res.status(500).json({ ok: false, configErrors: env.configErrors })
+      return
+    }
+    try {
+      await ensureDbReady()
+      res.json({ ok: true, db: 'connected' })
+    } catch (err) {
+      res.status(500).json({
+        ok: false,
+        error: err instanceof Error ? err.message : 'Database connection failed'
+      })
+    }
+  })
+
+  // Ensure DB & seed data for DB-backed routes (skipped in tests which manage mongoose directly)
+  app.use('/api', async (req, res, next) => {
+    if (env.nodeEnv === 'test' || req.path === '/auth/csrf-token' || req.path === '/health') {
+      next()
+      return
+    }
+    if (env.configErrors.length > 0) {
+      res.status(500).json({ error: env.configErrors[0] })
+      return
+    }
+    try {
+      await ensureDbReady()
+      next()
+    } catch (err) {
+      console.error('[DB Ready Error]', err)
+      res.status(500).json({
+        error: 'Database connection failed. Verify MONGODB_URI and MongoDB Atlas IP Network Access (0.0.0.0/0).'
+      })
+    }
   })
 
   app.use('/api/public', publicRoutes)
@@ -80,14 +125,16 @@ export function createApp() {
     res.status(404).json({ error: 'API endpoint not found.' })
   })
 
-  // Serve built frontend in production when dist exists
-  const distDir = path.resolve(__dirname, '../../dist')
-  const indexHtml = path.join(distDir, 'index.html')
-  if (env.isProd && fs.existsSync(indexHtml)) {
-    app.use(express.static(distDir))
-    app.use((_req, res) => {
-      res.sendFile(indexHtml)
-    })
+  // Serve built frontend in non-Vercel production when dist exists
+  if (env.isProd && !env.isVercel) {
+    const distDir = path.resolve(process.cwd(), 'dist')
+    const indexHtml = path.join(distDir, 'index.html')
+    if (fs.existsSync(indexHtml)) {
+      app.use(express.static(distDir))
+      app.use((_req, res) => {
+        res.sendFile(indexHtml)
+      })
+    }
   }
 
   // Centralized error handler
@@ -106,9 +153,7 @@ export function createApp() {
       return
     }
 
-    if (!env.isProd) {
-      console.error('[API Error]', err)
-    }
+    console.error('[API Error]', err)
     res.status(500).json({ error: 'An internal server error occurred.' })
   })
 

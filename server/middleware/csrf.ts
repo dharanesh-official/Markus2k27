@@ -33,8 +33,12 @@ export function verifyCsrf(req: Request, res: Response, next: NextFunction): voi
   // Verify Origin header if supplied by browser
   const origin = req.headers.origin
   if (origin) {
-    const hostOrigin = `${req.protocol}://${req.get('host')}`
-    const allowed = new Set([...env.clientOrigins, hostOrigin])
+    const host = req.get('x-forwarded-host') || req.get('host')
+    const allowed = new Set(env.clientOrigins)
+    if (host) {
+      allowed.add(`${req.protocol}://${host}`)
+      allowed.add(`https://${host}`)
+    }
     if (!allowed.has(origin)) {
       res.status(403).json({ error: 'Forbidden: Invalid request origin.' })
       return
