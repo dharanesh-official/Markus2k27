@@ -1,0 +1,116 @@
+import cookieParser from 'cookie-parser'
+import cors from 'cors'
+import express, { type NextFunction, type Request, type Response } from 'express'
+import fs from 'fs'
+import helmet from 'helmet'
+import multer from 'multer'
+import path from 'path'
+import { fileURLToPath } from 'url'
+import { env } from './config/env.js'
+import { apiRateLimiter } from './middleware/rateLimit.js'
+import adminEventsRoutes from './routes/adminEvents.js'
+import adminSettingsRoutes from './routes/adminSettings.js'
+import adminUsersRoutes from './routes/adminUsers.js'
+import authRoutes from './routes/auth.js'
+import publicRoutes from './routes/public.js'
+
+const __filename = fileURLToPath(import.meta.url)
+const __dirname = path.dirname(__filename)
+
+export function createApp() {
+  const app = express()
+
+  app.set('trust proxy', 1)
+  app.disable('x-powered-by')
+
+  app.use(
+    helmet({
+      contentSecurityPolicy: {
+        directives: {
+          defaultSrc: ["'self'"],
+          scriptSrc: ["'self'"],
+          styleSrc: ["'self'", "'unsafe-inline'", 'https://fonts.googleapis.com'],
+          fontSrc: ["'self'", 'https://fonts.gstatic.com'],
+          imgSrc: ["'self'", 'data:', 'blob:'],
+          connectSrc: ["'self'", ...env.clientOrigins],
+          frameAncestors: ["'none'"],
+          objectSrc: ["'none'"],
+          baseUri: ["'self'"]
+        }
+      },
+      crossOriginEmbedderPolicy: false
+    })
+  )
+
+  app.use((req, res, next) => {
+    const host = req.get('host')
+    const sameHostOrigin = host ? `${req.protocol}://${host}` : null
+    const dynamicOrigins = sameHostOrigin
+      ? [...env.clientOrigins, sameHostOrigin]
+      : env.clientOrigins
+
+    return cors({
+      origin: (origin, callback) => {
+        if (!origin) return callback(null, true)
+        if (dynamicOrigins.includes(origin)) return callback(null, true)
+        return callback(new Error('Origin not allowed by CORS'))
+      },
+      credentials: true
+    })(req, res, next)
+  })
+
+  app.use(express.json({ limit: '1mb' }))
+  app.use(express.urlencoded({ extended: false, limit: '1mb' }))
+  app.use(cookieParser())
+
+  app.use('/api', apiRateLimiter)
+
+  app.get('/api/health', (_req, res) => {
+    res.json({ ok: true })
+  })
+
+  app.use('/api/public', publicRoutes)
+  app.use('/api/auth', authRoutes)
+  app.use('/api/admin/events', adminEventsRoutes)
+  app.use('/api/admin/users', adminUsersRoutes)
+  app.use('/api/admin/settings', adminSettingsRoutes)
+
+  // Unknown API route handler
+  app.use('/api', (_req, res) => {
+    res.status(404).json({ error: 'API endpoint not found.' })
+  })
+
+  // Serve built frontend in production when dist exists
+  const distDir = path.resolve(__dirname, '../../dist')
+  const indexHtml = path.join(distDir, 'index.html')
+  if (env.isProd && fs.existsSync(indexHtml)) {
+    app.use(express.static(distDir))
+    app.use((_req, res) => {
+      res.sendFile(indexHtml)
+    })
+  }
+
+  // Centralized error handler
+  app.use((err: unknown, _req: Request, res: Response, _next: NextFunction) => {
+    if (err instanceof multer.MulterError) {
+      if (err.code === 'LIMIT_FILE_SIZE') {
+        res.status(400).json({ error: 'Image file is too large. Maximum allowed size is 5 MB.' })
+        return
+      }
+      res.status(400).json({ error: 'Invalid file upload request.' })
+      return
+    }
+
+    if (err instanceof Error && err.message === 'Origin not allowed by CORS') {
+      res.status(403).json({ error: 'Forbidden origin.' })
+      return
+    }
+
+    if (!env.isProd) {
+      console.error('[API Error]', err)
+    }
+    res.status(500).json({ error: 'An internal server error occurred.' })
+  })
+
+  return app
+}
