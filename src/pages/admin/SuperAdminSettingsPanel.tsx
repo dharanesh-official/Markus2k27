@@ -1,8 +1,9 @@
 import { useEffect, useState, type ChangeEvent, type FormEvent } from 'react'
-import { CalendarDays, CheckCircle2, Image as ImageIcon, Plus, RotateCcw, Save, Trash2, Upload } from 'lucide-react'
+import { AlertTriangle, CalendarDays, CheckCircle2, Image as ImageIcon, Loader2, Plus, RotateCcw, Save, Trash2, Upload } from 'lucide-react'
 import { api } from '../../api/client'
 import { InstagramIcon, LinkedInIcon } from '../../components/SocialIcons'
 import type { AdminSiteSettings, ContactAccent, ContactPerson } from '../../types/site'
+import { formatUserFriendlyError } from '../../utils/errorMessages'
 import { formatSymposiumSchedule } from '../../utils/schedule'
 
 interface Props {
@@ -156,7 +157,10 @@ export default function SuperAdminSettingsPanel({ onSettingsChanged }: Props) {
       onSettingsChanged()
       setFeedback({ type: 'success', text: 'Symposium schedule, contact information, and social links updated.' })
     } catch (err) {
-      setFeedback({ type: 'error', text: err instanceof Error ? err.message : 'Failed to save settings.' })
+      setFeedback({
+        type: 'error',
+        text: formatUserFriendlyError(err, 'Failed to save settings. Please check your inputs and try again.')
+      })
     } finally {
       setSavingSettings(false)
     }
@@ -437,8 +441,25 @@ export default function SuperAdminSettingsPanel({ onSettingsChanged }: Props) {
         </section>
 
         <div className="admin-sticky-save">
+          <div className="admin-save-feedback" aria-live="polite">
+            {savingSettings ? (
+              <span className="admin-save-status status-saving">
+                <Loader2 size={16} className="admin-spinner" /> Saving website settings...
+              </span>
+            ) : feedback ? (
+              <span
+                className={`admin-save-status ${feedback.type === 'success' ? 'status-success' : 'status-error'}`}
+              >
+                {feedback.type === 'success' ? <CheckCircle2 size={16} /> : <AlertTriangle size={16} />}
+                <span>{feedback.text}</span>
+              </span>
+            ) : (
+              <span className="admin-muted">Schedule, contacts, and social links update live across the site.</span>
+            )}
+          </div>
           <button type="submit" className="button button-primary" disabled={savingSettings}>
-            <Save size={16} /> {savingSettings ? 'Saving Settings...' : 'Save Schedule, Contact & Social Settings'}
+            {savingSettings ? <Loader2 size={16} className="admin-spinner" /> : <Save size={16} />}
+            {savingSettings ? 'Saving Settings...' : 'Save Schedule, Contact & Social Settings'}
           </button>
         </div>
       </form>

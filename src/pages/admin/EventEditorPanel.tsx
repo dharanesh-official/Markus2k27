@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react'
-import { AlertTriangle, CheckCircle2, ExternalLink, Lock, Save, Trash2 } from 'lucide-react'
+import { AlertTriangle, CheckCircle2, ExternalLink, Loader2, Lock, Save, Trash2 } from 'lucide-react'
 import { api } from '../../api/client'
+import { formatUserFriendlyError } from '../../utils/errorMessages'
 import {
   EVENT_PLACEHOLDERS,
   type AdminEvent,
@@ -117,7 +118,7 @@ export default function EventEditorPanel({ event, role, onUpdated, onDeleted }: 
     } catch (err) {
       setStatusMsg({
         type: 'error',
-        text: err instanceof Error ? err.message : 'Could not update registration status.'
+        text: formatUserFriendlyError(err, 'Could not update registration status. Please try again.')
       })
     } finally {
       setTogglingReg(false)
@@ -180,11 +181,14 @@ export default function EventEditorPanel({ event, role, onUpdated, onDeleted }: 
 
       const res = await api.updateAdminEvent(event.slug, payload)
       onUpdated(res.event)
-      setStatusMsg({ type: 'success', text: `Saved updates for ${res.event.title}.` })
+      setStatusMsg({
+        type: 'success',
+        text: `Changes saved! ${res.event.title} is now updated on the public event page.`
+      })
     } catch (err) {
       setStatusMsg({
         type: 'error',
-        text: err instanceof Error ? err.message : 'Failed to save event changes.'
+        text: formatUserFriendlyError(err, 'Failed to save event changes. Please check your inputs and try again.')
       })
     } finally {
       setSaving(false)
@@ -201,7 +205,10 @@ export default function EventEditorPanel({ event, role, onUpdated, onDeleted }: 
       await api.deleteAdminEvent(event.slug)
       onDeleted(event.slug)
     } catch (err) {
-      setStatusMsg({ type: 'error', text: err instanceof Error ? err.message : 'Failed to delete event.' })
+      setStatusMsg({
+        type: 'error',
+        text: formatUserFriendlyError(err, 'Failed to delete event.')
+      })
       setDeleting(false)
     }
   }
@@ -534,8 +541,25 @@ export default function EventEditorPanel({ event, role, onUpdated, onDeleted }: 
         </section>
 
         <div className="admin-sticky-save">
+          <div className="admin-save-feedback" aria-live="polite">
+            {saving ? (
+              <span className="admin-save-status status-saving">
+                <Loader2 size={16} className="admin-spinner" /> Saving your changes...
+              </span>
+            ) : statusMsg ? (
+              <span
+                className={`admin-save-status ${statusMsg.type === 'success' ? 'status-success' : 'status-error'}`}
+              >
+                {statusMsg.type === 'success' ? <CheckCircle2 size={16} /> : <AlertTriangle size={16} />}
+                <span>{statusMsg.text}</span>
+              </span>
+            ) : (
+              <span className="admin-muted">All updates reflect immediately on the public event page after saving.</span>
+            )}
+          </div>
           <button type="submit" className="button button-primary" disabled={saving}>
-            <Save size={16} /> {saving ? 'Saving Changes...' : `Save ${event.title} Changes`}
+            {saving ? <Loader2 size={16} className="admin-spinner" /> : <Save size={16} />}
+            {saving ? 'Saving Changes...' : `Save ${event.title} Changes`}
           </button>
         </div>
       </form>

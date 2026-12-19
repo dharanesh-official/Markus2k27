@@ -815,3 +815,57 @@
   flex-wrap: wrap;
   gap: 10px;
 }
+
+
+@keyframes admin-spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.admin-spinner {
+  animation: admin-spin .8s linear infinite;
+  flex-shrink: 0;
+}
+
+.admin-sticky-save {
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 14px;
+}
+
+.admin-save-feedback {
+  flex: 1;
+  min-width: 220px;
+}
+
+.admin-save-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.admin-save-status.status-saving {
+  background: rgba(8, 126, 139, .08);
+  color: var(--teal);
+}
+
+.admin-save-status.status-success {
+  background: #ECFDF5;
+  border: 1px solid #A7F3D0;
+  color: #065F46;
+}
+
+.admin-save-status.status-error {
+  background: #FEF2F2;
+  border: 1px solid #FECACA;
+  color: #991B1B;
+}
