@@ -1,4 +1,4 @@
-import { Router } from 'express'
+import express from 'express'
 import mongoose, { Types } from 'mongoose'
 import { z } from 'zod'
 import { requireAuth, requireEventAccess, requireSuperAdmin } from '../middleware/auth.js'
@@ -7,7 +7,7 @@ import { Event, type IEvent } from '../models/Event.js'
 import { User } from '../models/User.js'
 import { createEventSchema, updateEventSchema, updateRegistrationSchema } from '../utils/validation.js'
 
-const router = Router()
+const router = express.Router()
 
 const REOPEN_FORBIDDEN_MESSAGE =
   'You do not have permission to reopen event registration. Please contact the Super Admin.'

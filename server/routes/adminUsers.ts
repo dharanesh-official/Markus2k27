@@ -1,5 +1,5 @@
 import bcrypt from 'bcryptjs'
-import { Router } from 'express'
+import express from 'express'
 import { isValidObjectId, Types } from 'mongoose'
 import { requireAuth, requireSuperAdmin } from '../middleware/auth.js'
 import { verifyCsrf } from '../middleware/csrf.js'
@@ -7,7 +7,7 @@ import { Event } from '../models/Event.js'
 import { User, type IUser } from '../models/User.js'
 import { createUserSchema, updateUserSchema } from '../utils/validation.js'
 
-const router = Router()
+const router = express.Router()
 
 function serializeUser(u: IUser) {
   return {

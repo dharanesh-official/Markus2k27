@@ -1,8 +1,8 @@
-import { Router } from 'express'
+import express from 'express'
 import { Event, type IEvent } from '../models/Event.js'
 import { SiteSettings, type ISiteSettings } from '../models/SiteSettings.js'
 
-const router = Router()
+const router = express.Router()
 
 export function serializePublicEvent(ev: IEvent) {
   const open = Boolean(ev.registrationOpen && ev.googleFormUrl && ev.googleFormUrl.trim())

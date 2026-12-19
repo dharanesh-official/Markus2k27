@@ -1,7 +1,7 @@
 // server/app.ts
 import cookieParser from "cookie-parser";
 import cors from "cors";
-import express from "express";
+import express6 from "express";
 import fs from "fs";
 import helmet from "helmet";
 import multer2 from "multer";
@@ -90,7 +90,7 @@ var apiRateLimiter = rateLimit({
 });
 
 // server/routes/adminEvents.ts
-import { Router } from "express";
+import express from "express";
 import mongoose4, { Types } from "mongoose";
 import { z as z2 } from "zod";
 
@@ -454,7 +454,7 @@ var updateSettingsSchema = z.object({
 });
 
 // server/routes/adminEvents.ts
-var router = Router();
+var router = express.Router();
 var REOPEN_FORBIDDEN_MESSAGE = "You do not have permission to reopen event registration. Please contact the Super Admin.";
 function serializeAdminEvent(ev) {
   return {
@@ -777,7 +777,7 @@ router.delete("/:slug", requireSuperAdmin, verifyCsrf, async (req, res, next) =>
 var adminEvents_default = router;
 
 // server/routes/adminSettings.ts
-import { Router as Router3 } from "express";
+import express3 from "express";
 import { Types as Types2 } from "mongoose";
 
 // server/middleware/upload.ts
@@ -850,8 +850,8 @@ var siteSettingsSchema = new Schema3(
 var SiteSettings = mongoose5.model("SiteSettings", siteSettingsSchema);
 
 // server/routes/public.ts
-import { Router as Router2 } from "express";
-var router2 = Router2();
+import express2 from "express";
+var router2 = express2.Router();
 function serializePublicEvent(ev) {
   const open = Boolean(ev.registrationOpen && ev.googleFormUrl && ev.googleFormUrl.trim());
   return {
@@ -952,7 +952,7 @@ router2.get("/mascot-image", async (_req, res, next) => {
 var public_default = router2;
 
 // server/routes/adminSettings.ts
-var router3 = Router3();
+var router3 = express3.Router();
 router3.use(requireAuth, requireSuperAdmin);
 async function getOrCreateSettings() {
   let settings = await SiteSettings.findOne({ key: "global" });
@@ -1079,9 +1079,9 @@ var adminSettings_default = router3;
 
 // server/routes/adminUsers.ts
 import bcrypt from "bcryptjs";
-import { Router as Router4 } from "express";
+import express4 from "express";
 import { isValidObjectId, Types as Types3 } from "mongoose";
-var router4 = Router4();
+var router4 = express4.Router();
 function serializeUser(u) {
   return {
     id: String(u._id),
@@ -1234,8 +1234,8 @@ var adminUsers_default = router4;
 
 // server/routes/auth.ts
 import bcrypt2 from "bcryptjs";
-import { Router as Router5 } from "express";
-var router5 = Router5();
+import express5 from "express";
+var router5 = express5.Router();
 var DUMMY_BCRYPT_HASH = "$2a$12$C6UzMDM.H6dfI/f/IKcEeO9aS3vS8q3s5F1Q8U4G2s5B7W1r0P4Xe";
 router5.get("/csrf-token", (req, res) => {
   const csrfToken = issueCsrfToken(req, res);
@@ -1544,7 +1544,7 @@ async function ensureDbReady() {
   return dbReadyPromise;
 }
 function createApp() {
-  const app2 = express();
+  const app2 = express6();
   app2.set("trust proxy", 1);
   app2.disable("x-powered-by");
   app2.use(
@@ -1577,8 +1577,8 @@ function createApp() {
       credentials: true
     })(req, res, next);
   });
-  app2.use(express.json({ limit: "1mb" }));
-  app2.use(express.urlencoded({ extended: false, limit: "1mb" }));
+  app2.use(express6.json({ limit: "1mb" }));
+  app2.use(express6.urlencoded({ extended: false, limit: "1mb" }));
   app2.use(cookieParser());
   app2.use("/api", apiRateLimiter);
   app2.get("/api/health", async (_req, res) => {
@@ -1627,7 +1627,7 @@ function createApp() {
     const distDir = path.resolve(process.cwd(), "dist");
     const indexHtml = path.join(distDir, "index.html");
     if (fs.existsSync(indexHtml)) {
-      app2.use(express.static(distDir));
+      app2.use(express6.static(distDir));
       app2.use((_req, res) => {
         res.sendFile(indexHtml);
       });

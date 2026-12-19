@@ -1,12 +1,12 @@
 import bcrypt from 'bcryptjs'
-import { Router } from 'express'
+import express from 'express'
 import { clearAuthCookie, requireAuth, setAuthCookie, signAuthToken } from '../middleware/auth.js'
 import { issueCsrfToken, verifyCsrf } from '../middleware/csrf.js'
 import { loginRateLimiter } from '../middleware/rateLimit.js'
 import { User } from '../models/User.js'
 import { changePasswordSchema, loginSchema } from '../utils/validation.js'
 
-const router = Router()
+const router = express.Router()
 
 // Precomputed dummy hash for constant-time rejection when email does not exist
 const DUMMY_BCRYPT_HASH = '$2a$12$C6UzMDM.H6dfI/f/IKcEeO9aS3vS8q3s5F1Q8U4G2s5B7W1r0P4Xe'

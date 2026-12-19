@@ -1,4 +1,4 @@
-import { Router } from 'express'
+import express from 'express'
 import { Types } from 'mongoose'
 import { requireAuth, requireSuperAdmin } from '../middleware/auth.js'
 import { verifyCsrf } from '../middleware/csrf.js'
@@ -7,7 +7,7 @@ import { SiteSettings } from '../models/SiteSettings.js'
 import { updateSettingsSchema } from '../utils/validation.js'
 import { serializePublicSettings } from './public.js'
 
-const router = Router()
+const router = express.Router()
 
 router.use(requireAuth, requireSuperAdmin)
 
