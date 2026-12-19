@@ -118,9 +118,20 @@ userSchema.index({ role: 1, assignedEventSlug: 1 });
 var User = mongoose2.model("User", userSchema);
 
 // server/middleware/auth.ts
-var AUTH_COOKIE_NAME = "markus_auth";
+var ADMIN_AUTH_COOKIE_NAME = "markus_admin_auth";
+var COORD_AUTH_COOKIE_NAME = "markus_coord_auth";
 function isHttpsRequest(req) {
   return env.cookieSecure || req.secure || req.headers["x-forwarded-proto"] === "https";
+}
+function getCookieNameForRole(role) {
+  return role === "super_admin" ? ADMIN_AUTH_COOKIE_NAME : COORD_AUTH_COOKIE_NAME;
+}
+function getRequestedPortal(req) {
+  const headerVal = String(req.headers["x-portal-mode"] || "").toLowerCase().trim();
+  if (headerVal === "admin" || headerVal === "coordinator") {
+    return headerVal;
+  }
+  return null;
 }
 function signAuthToken(user) {
   return jwt.sign(
@@ -136,8 +147,8 @@ function signAuthToken(user) {
     }
   );
 }
-function setAuthCookie(res, req, token) {
-  res.cookie(AUTH_COOKIE_NAME, token, {
+function setAuthCookie(res, req, token, role) {
+  res.cookie(getCookieNameForRole(role), token, {
     httpOnly: true,
     sameSite: "lax",
     secure: isHttpsRequest(req),
@@ -145,19 +156,26 @@ function setAuthCookie(res, req, token) {
     maxAge: 8 * 60 * 60 * 1e3
   });
 }
-function clearAuthCookie(res, req) {
-  res.clearCookie(AUTH_COOKIE_NAME, {
+function clearAuthCookie(res, req, portal) {
+  const opts = {
     httpOnly: true,
     sameSite: "lax",
     secure: isHttpsRequest(req),
     path: "/"
-  });
+  };
+  if (!portal || portal === "admin") {
+    res.clearCookie(ADMIN_AUTH_COOKIE_NAME, opts);
+  }
+  if (!portal || portal === "coordinator") {
+    res.clearCookie(COORD_AUTH_COOKIE_NAME, opts);
+  }
 }
 async function requireAuth(req, res, next) {
   try {
-    const token = req.cookies?.[AUTH_COOKIE_NAME];
+    const portal = getRequestedPortal(req);
+    const token = portal === "admin" ? req.cookies?.[ADMIN_AUTH_COOKIE_NAME] : portal === "coordinator" ? req.cookies?.[COORD_AUTH_COOKIE_NAME] : req.cookies?.[ADMIN_AUTH_COOKIE_NAME] || req.cookies?.[COORD_AUTH_COOKIE_NAME];
     if (!token || typeof token !== "string") {
-      res.status(401).json({ error: "Authentication required." });
+      res.status(401).json({ error: "Authentication required. Please sign in again." });
       return;
     }
     const payload = jwt.verify(token, env.jwtSecret, { algorithms: ["HS256"] });
@@ -167,8 +185,16 @@ async function requireAuth(req, res, next) {
     }
     const user = await User.findById(payload.sub);
     if (!user || !user.isActive || user.tokenVersion !== payload.tokenVersion) {
-      clearAuthCookie(res, req);
+      clearAuthCookie(res, req, portal);
       res.status(401).json({ error: "Session expired or account deactivated." });
+      return;
+    }
+    if (portal === "admin" && user.role !== "super_admin") {
+      res.status(403).json({ error: "Access denied. Event Coordinators cannot access the Admin portal." });
+      return;
+    }
+    if (portal === "coordinator" && user.role !== "coordinator") {
+      res.status(403).json({ error: "Access denied. Only Event Coordinators can access the Coordinator portal." });
       return;
     }
     req.user = {
@@ -1270,7 +1296,7 @@ router5.post("/login", loginRateLimiter, verifyCsrf, async (req, res, next) => {
     user.lastLoginAt = /* @__PURE__ */ new Date();
     await user.save();
     const token = signAuthToken(user);
-    setAuthCookie(res, req, token);
+    setAuthCookie(res, req, token, user.role);
     issueCsrfToken(req, res);
     res.json({
       user: {
@@ -1287,7 +1313,7 @@ router5.post("/login", loginRateLimiter, verifyCsrf, async (req, res, next) => {
   }
 });
 router5.post("/logout", verifyCsrf, (req, res) => {
-  clearAuthCookie(res, req);
+  clearAuthCookie(res, req, getRequestedPortal(req));
   res.json({ ok: true });
 });
 router5.get("/me", requireAuth, (req, res) => {
@@ -1320,7 +1346,7 @@ router5.post("/change-password", requireAuth, verifyCsrf, async (req, res, next)
     user.tokenVersion += 1;
     await user.save();
     const token = signAuthToken(user);
-    setAuthCookie(res, req, token);
+    setAuthCookie(res, req, token, user.role);
     res.json({
       message: "Password updated successfully.",
       user: {
@@ -1574,12 +1600,19 @@ function createApp() {
         if (dynamicOrigins.includes(origin)) return callback(null, true);
         return callback(new Error("Origin not allowed by CORS"));
       },
-      credentials: true
+      credentials: true,
+      allowedHeaders: ["Content-Type", "X-CSRF-Token", "X-Portal-Mode"]
     })(req, res, next);
   });
   app2.use(express6.json({ limit: "1mb" }));
   app2.use(express6.urlencoded({ extended: false, limit: "1mb" }));
   app2.use(cookieParser());
+  app2.use("/api", (req, res, next) => {
+    if (req.path !== "/public/mascot-image") {
+      res.setHeader("Cache-Control", "no-store, no-cache, must-revalidate, proxy-revalidate");
+    }
+    next();
+  });
   app2.use("/api", apiRateLimiter);
   app2.get("/api/health", async (_req, res) => {
     if (env.configErrors.length > 0) {

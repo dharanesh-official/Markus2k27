@@ -35,9 +35,17 @@ async function ensureCsrfToken(): Promise<string> {
   return data.csrfToken
 }
 
+function getPortalHeader(): 'admin' | 'coordinator' {
+  return window.location.pathname.startsWith('/eve') ? 'coordinator' : 'admin'
+}
+
 async function apiRequest<T>(url: string, options: RequestInit = {}): Promise<T> {
   const method = (options.method || 'GET').toUpperCase()
   const headers = new Headers(options.headers || {})
+
+  if (url.startsWith('/api/auth/') || url.startsWith('/api/admin/')) {
+    headers.set('X-Portal-Mode', getPortalHeader())
+  }
 
   if (method !== 'GET' && method !== 'HEAD' && method !== 'OPTIONS') {
     const csrfToken = await ensureCsrfToken()
@@ -52,7 +60,8 @@ async function apiRequest<T>(url: string, options: RequestInit = {}): Promise<T>
     ...options,
     method,
     headers,
-    credentials: 'include'
+    credentials: 'include',
+    cache: 'no-store'
   })
 
   const isJson = response.headers.get('content-type')?.includes('application/json')

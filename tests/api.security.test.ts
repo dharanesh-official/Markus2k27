@@ -277,6 +277,25 @@ describe('MARKUS 2K27 Backend API, MongoDB & RBAC Security', () => {
       .expect(200)
     expect(bulkOffRes.body.events.every((ev: { registrationOpen: boolean }) => !ev.registrationOpen)).toBe(true)
 
+    // Dual-portal cookie isolation: logging out coordinator does not clear Super Admin session
+    const sharedBrowserAgent = request.agent(app)
+    const sharedCsrf = await getCsrfAndCookie(sharedBrowserAgent)
+    await sharedBrowserAgent
+      .post('/api/auth/login')
+      .set('X-CSRF-Token', sharedCsrf)
+      .set('X-Portal-Mode', 'admin')
+      .send({ email: 'dharanesh@admin.com', password: 'NewStrongPassword#2027', portal: 'admin' })
+      .expect(200)
+    await sharedBrowserAgent
+      .post('/api/auth/logout')
+      .set('X-CSRF-Token', sharedCsrf)
+      .set('X-Portal-Mode', 'coordinator')
+      .expect(200)
+    await sharedBrowserAgent
+      .get('/api/auth/me')
+      .set('X-Portal-Mode', 'admin')
+      .expect(200)
+
     // Super Admin deactivates Coordinator A -> immediately blocks their session
     await superAgent
       .patch(`/api/admin/users/${coordAId}`)

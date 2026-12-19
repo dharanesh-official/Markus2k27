@@ -1,6 +1,12 @@
 import bcrypt from 'bcryptjs'
 import express from 'express'
-import { clearAuthCookie, requireAuth, setAuthCookie, signAuthToken } from '../middleware/auth.js'
+import {
+  clearAuthCookie,
+  getRequestedPortal,
+  requireAuth,
+  setAuthCookie,
+  signAuthToken
+} from '../middleware/auth.js'
 import { issueCsrfToken, verifyCsrf } from '../middleware/csrf.js'
 import { loginRateLimiter } from '../middleware/rateLimit.js'
 import { User } from '../models/User.js'
@@ -55,7 +61,7 @@ router.post('/login', loginRateLimiter, verifyCsrf, async (req, res, next) => {
     await user.save()
 
     const token = signAuthToken(user)
-    setAuthCookie(res, req, token)
+    setAuthCookie(res, req, token, user.role)
     issueCsrfToken(req, res)
 
     res.json({
@@ -74,7 +80,7 @@ router.post('/login', loginRateLimiter, verifyCsrf, async (req, res, next) => {
 })
 
 router.post('/logout', verifyCsrf, (req, res) => {
-  clearAuthCookie(res, req)
+  clearAuthCookie(res, req, getRequestedPortal(req))
   res.json({ ok: true })
 })
 
@@ -115,7 +121,7 @@ router.post('/change-password', requireAuth, verifyCsrf, async (req, res, next) 
 
     // Rotate session cookie so current user remains logged in while old sessions invalidate
     const token = signAuthToken(user)
-    setAuthCookie(res, req, token)
+    setAuthCookie(res, req, token, user.role)
 
     res.json({
       message: 'Password updated successfully.',
