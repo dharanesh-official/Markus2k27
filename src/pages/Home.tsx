@@ -113,7 +113,16 @@ export default function Home() {
                   <span className="hero-kicker-label">THINK · BUILD · DISCOVER</span>
                 </div>
                 <div className="hero-logo-frame">
-                  <img src={settings.mascotUrl} alt="MARKUS 2K27 official event mascot" />
+                  {settings.mascotUrl ? (
+                    <img src={settings.mascotUrl} alt="MARKUS 2K27 official event mascot" />
+                  ) : (
+                    <div className="mascot-empty-state" aria-label="MARKUS 2K27 mascot placeholder">
+                      <span className="mascot-empty-wordmark">
+                        MARKUS <b>2K27</b>
+                      </span>
+                      <small>Official mascot will appear once uploaded by the admin</small>
+                    </div>
+                  )}
                 </div>
                 <div className="hero-panel-bottom">
                   <span className="art-index">M / 27</span>

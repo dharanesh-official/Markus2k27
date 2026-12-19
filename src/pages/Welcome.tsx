@@ -17,7 +17,13 @@ export default function Welcome({ onEnter }: Props) {
       </div>
       <div className="welcome-center">
         <div className="welcome-kicker"><span /> ONE DAY INTER DEPARTMENT TECHNICAL SYMPOSIUM <span /></div>
-        <img className="welcome-logo" src={settings.mascotUrl} alt="MARKUS 2K27 official event mascot" />
+        {settings.mascotUrl ? (
+          <img className="welcome-logo" src={settings.mascotUrl} alt="MARKUS 2K27 official event mascot" />
+        ) : (
+          <div className="welcome-logo-placeholder">
+            MARKUS <span>2K27</span>
+          </div>
+        )}
         <h1>Ideas meet <em>innovation.</em></h1>
         <p>A day to think, create and connect.</p>
         <button className="enter-button" onClick={onEnter}>Explore MARKUS 2K27 <ArrowRight size={18} /></button>

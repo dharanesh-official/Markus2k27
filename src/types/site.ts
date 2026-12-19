@@ -88,7 +88,7 @@ export interface PublicSiteSettings {
   contacts: ContactPerson[]
   departmentContact: DepartmentContact
   socialLinks: SocialLinks
-  mascotUrl: string
+  mascotUrl: string | null
   hasCustomMascot: boolean
 }
 

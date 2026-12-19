@@ -67,16 +67,16 @@ export default function SuperAdminSettingsPanel({ onSettingsChanged }: Props) {
   }
 
   const handleResetMascot = async () => {
-    if (!window.confirm('Reset mascot image back to the default MARKUS 2K27 logo?')) return
+    if (!window.confirm('Remove the uploaded mascot image from the website?')) return
     setFeedback(null)
     setUploadingMascot(true)
     try {
       const res = await api.resetMascotImage()
       setSettings(res.settings)
       onSettingsChanged()
-      setFeedback({ type: 'success', text: 'Mascot image reset to default.' })
+      setFeedback({ type: 'success', text: 'Mascot image removed.' })
     } catch (err) {
-      setFeedback({ type: 'error', text: err instanceof Error ? err.message : 'Failed to reset mascot.' })
+      setFeedback({ type: 'error', text: err instanceof Error ? err.message : 'Failed to remove mascot.' })
     } finally {
       setUploadingMascot(false)
     }
@@ -192,13 +192,13 @@ export default function SuperAdminSettingsPanel({ onSettingsChanged }: Props) {
           </div>
           <div className="admin-mascot-controls">
             <p className="admin-muted">
-              Upload a PNG, JPEG, or WEBP image (max 5 MB). This replaces the mascot displayed on the Welcome,
-              Homepage hero, and About pages.
+              Upload a PNG, JPEG, or WEBP image (max 5 MB). The website mascot is managed exclusively through this
+              admin panel and appears on the Welcome, Homepage hero, and About pages.
             </p>
             <div className="admin-mascot-buttons">
               <label className="button button-primary admin-upload-label">
                 <Upload size={16} />
-                <span>{uploadingMascot ? 'Uploading...' : 'Upload New Mascot'}</span>
+                <span>{uploadingMascot ? 'Uploading...' : settings?.mascotUrl ? 'Replace Mascot Image' : 'Upload Mascot Image'}</span>
                 <input
                   type="file"
                   accept="image/png,image/jpeg,image/webp"
@@ -215,7 +215,7 @@ export default function SuperAdminSettingsPanel({ onSettingsChanged }: Props) {
                   onClick={handleResetMascot}
                   disabled={uploadingMascot}
                 >
-                  <RotateCcw size={14} /> Reset to Default
+                  <RotateCcw size={14} /> Remove Mascot
                 </button>
               )}
             </div>

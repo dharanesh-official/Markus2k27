@@ -53,7 +53,7 @@ export function serializePublicSettings(settings: ISiteSettings | null) {
       instagram: '',
       linkedin: ''
     },
-    mascotUrl: hasCustomMascot ? `/api/public/mascot-image?v=${version}` : '/assets/markus-2k27-logo.png',
+    mascotUrl: hasCustomMascot ? `/api/public/mascot-image?v=${version}` : null,
     hasCustomMascot
   }
 }
@@ -100,7 +100,7 @@ router.get('/mascot-image', async (_req, res, next) => {
   try {
     const settings = await SiteSettings.findOne({ key: 'global' }).select('+mascot.data')
     if (!settings?.mascot?.data || !settings.mascot.contentType) {
-      res.redirect(302, '/assets/markus-2k27-logo.png')
+      res.status(404).json({ error: 'No mascot image has been uploaded yet.' })
       return
     }
 

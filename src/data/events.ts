@@ -189,6 +189,6 @@ export const defaultSettings: PublicSiteSettings = {
     instagram: '',
     linkedin: ''
   },
-  mascotUrl: '/assets/markus-2k27-logo.png',
+  mascotUrl: null,
   hasCustomMascot: false
 }

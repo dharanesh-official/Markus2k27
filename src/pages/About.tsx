@@ -43,7 +43,15 @@ export default function About() {
             </div>
             <div className="about-symposium-identity" aria-label="MARKUS 2K27 event identity">
               <span className="about-identity-index">M / 27</span>
-              <img src={settings.mascotUrl} alt="MARKUS 2K27 official event mascot" />
+              {settings.mascotUrl ? (
+                <img src={settings.mascotUrl} alt="MARKUS 2K27 official event mascot" />
+              ) : (
+                <div className="mascot-empty-state" aria-label="MARKUS 2K27 identity">
+                  <span className="mascot-empty-wordmark">
+                    MARKUS <b>2K27</b>
+                  </span>
+                </div>
+              )}
               <span className="about-identity-caption">KONGU ENGINEERING COLLEGE</span>
             </div>
           </div>

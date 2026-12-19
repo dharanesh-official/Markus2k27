@@ -133,7 +133,7 @@ router.delete('/mascot', verifyCsrf, async (req, res, next) => {
     await settings.save()
 
     res.json({
-      message: 'Mascot image reset to default.',
+      message: 'Mascot image removed.',
       settings: {
         ...serializePublicSettings(settings),
         mascotFilename: null,

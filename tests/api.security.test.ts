@@ -48,7 +48,9 @@ describe('MARKUS 2K27 Backend API, MongoDB & RBAC Security', () => {
       expect(ev.googleFormUrl).toBe('')
     }
     expect(pub.body.settings.contacts).toHaveLength(3)
-    expect(pub.body.settings.mascotUrl).toBe('/assets/markus-2k27-logo.png')
+    expect(pub.body.settings.mascotUrl).toBeNull()
+    expect(pub.body.settings.hasCustomMascot).toBe(false)
+    await request(app).get('/api/public/mascot-image').expect(404)
   })
 
   it('rejects unauthenticated admin requests and missing CSRF tokens', async () => {
