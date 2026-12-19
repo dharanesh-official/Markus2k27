@@ -72,11 +72,7 @@ export default function EventDetail() {
       eligibility?.otherRequirements?.trim()
   )
   const hasRounds = Boolean(
-    rounds?.numberOfRounds ||
-      rounds?.roundDescriptions?.trim() ||
-      rounds?.judgingCriteria?.trim() ||
-      rounds?.evaluationProcedures?.trim() ||
-      rounds?.scoringDetails?.trim()
+    rounds?.numberOfRounds || rounds?.roundDescriptions?.trim()
   )
 
   const currentIdx = events.findIndex((item) => item.slug === event.slug)
@@ -260,24 +256,6 @@ export default function EventDetail() {
                       <div className="detail-field-block">
                         <strong>Round Descriptions</strong>
                         <p>{rounds.roundDescriptions}</p>
-                      </div>
-                    )}
-                    {rounds.judgingCriteria && (
-                      <div className="detail-field-block">
-                        <strong>Judging Criteria</strong>
-                        <p>{rounds.judgingCriteria}</p>
-                      </div>
-                    )}
-                    {rounds.evaluationProcedures && (
-                      <div className="detail-field-block">
-                        <strong>Evaluation Procedures</strong>
-                        <p>{rounds.evaluationProcedures}</p>
-                      </div>
-                    )}
-                    {rounds.scoringDetails && (
-                      <div className="detail-field-block">
-                        <strong>Scoring Details</strong>
-                        <p>{rounds.scoringDetails}</p>
                       </div>
                     )}
                   </div>

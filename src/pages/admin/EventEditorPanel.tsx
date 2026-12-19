@@ -4,7 +4,6 @@ import { api } from '../../api/client'
 import {
   EVENT_PLACEHOLDERS,
   type AdminEvent,
-  type EventAccent,
   type ParticipationType,
   type UserRole
 } from '../../types/site'
@@ -22,12 +21,7 @@ interface Props {
 export default function EventEditorPanel({ event, role, onUpdated, onDeleted }: Props) {
   const isSuperAdmin = role === 'super_admin'
 
-  const [title, setTitle] = useState(event.title)
   const [intro, setIntro] = useState(event.intro)
-  const [accent, setAccent] = useState<EventAccent>(event.accent)
-  const [icon, setIcon] = useState(event.icon)
-  const [visualLabel, setVisualLabel] = useState(event.visualLabel)
-  const [order, setOrder] = useState(event.order)
   const [staffText, setStaffText] = useState(event.coordinators.staff.join('\n'))
   const [studentsText, setStudentsText] = useState(event.coordinators.students.join('\n'))
 
@@ -61,9 +55,6 @@ export default function EventEditorPanel({ event, role, onUpdated, onDeleted }: 
     event.content.rounds.numberOfRounds ? String(event.content.rounds.numberOfRounds) : ''
   )
   const [roundDescriptions, setRoundDescriptions] = useState(event.content.rounds.roundDescriptions)
-  const [judgingCriteria, setJudgingCriteria] = useState(event.content.rounds.judgingCriteria)
-  const [evaluationProcedures, setEvaluationProcedures] = useState(event.content.rounds.evaluationProcedures)
-  const [scoringDetails, setScoringDetails] = useState(event.content.rounds.scoringDetails)
 
   const [saving, setSaving] = useState(false)
   const [togglingReg, setTogglingReg] = useState(false)
@@ -71,12 +62,7 @@ export default function EventEditorPanel({ event, role, onUpdated, onDeleted }: 
   const [statusMsg, setStatusMsg] = useState<{ type: 'success' | 'error'; text: string } | null>(null)
 
   useEffect(() => {
-    setTitle(event.title)
     setIntro(event.intro)
-    setAccent(event.accent)
-    setIcon(event.icon)
-    setVisualLabel(event.visualLabel)
-    setOrder(event.order)
     setStaffText(event.coordinators.staff.join('\n'))
     setStudentsText(event.coordinators.students.join('\n'))
 
@@ -100,9 +86,6 @@ export default function EventEditorPanel({ event, role, onUpdated, onDeleted }: 
 
     setNumberOfRounds(event.content.rounds.numberOfRounds ? String(event.content.rounds.numberOfRounds) : '')
     setRoundDescriptions(event.content.rounds.roundDescriptions)
-    setJudgingCriteria(event.content.rounds.judgingCriteria)
-    setEvaluationProcedures(event.content.rounds.evaluationProcedures)
-    setScoringDetails(event.content.rounds.scoringDetails)
 
     setStatusMsg(null)
   }, [event])
@@ -151,7 +134,6 @@ export default function EventEditorPanel({ event, role, onUpdated, onDeleted }: 
       const parsedRounds = numberOfRounds.trim() ? Number(numberOfRounds.trim()) : null
 
       const payload: Record<string, unknown> = {
-        title: title.trim(),
         intro: intro.trim(),
         googleFormUrl: googleFormUrl.trim(),
         closingDate: closingDate.trim() || null,
@@ -178,19 +160,12 @@ export default function EventEditorPanel({ event, role, onUpdated, onDeleted }: 
           },
           rounds: {
             numberOfRounds: parsedRounds,
-            roundDescriptions: roundDescriptions.trim(),
-            judgingCriteria: judgingCriteria.trim(),
-            evaluationProcedures: evaluationProcedures.trim(),
-            scoringDetails: scoringDetails.trim()
+            roundDescriptions: roundDescriptions.trim()
           }
         }
       }
 
       if (isSuperAdmin) {
-        payload.accent = accent
-        payload.icon = icon.trim()
-        payload.visualLabel = visualLabel.trim()
-        payload.order = Number(order) || 0
         payload.coordinators = {
           staff: staffText
             .split('\n')
@@ -357,56 +332,7 @@ export default function EventEditorPanel({ event, role, onUpdated, onDeleted }: 
         {/* Basic Event Info */}
         <section className="admin-card">
           <span className="eyebrow">GENERAL DETAILS</span>
-          <h3>Event Header &amp; Summary</h3>
-          <div className="admin-form-grid-2">
-            <div className="admin-field">
-              <label htmlFor={`title-${event.slug}`}>Event Title</label>
-              <input
-                id={`title-${event.slug}`}
-                type="text"
-                required
-                value={title}
-                onChange={(e) => setTitle(e.target.value)}
-              />
-            </div>
-            {isSuperAdmin && (
-              <div className="admin-form-grid-3">
-                <div className="admin-field">
-                  <label htmlFor={`icon-${event.slug}`}>Number / Badge</label>
-                  <input
-                    id={`icon-${event.slug}`}
-                    type="text"
-                    value={icon}
-                    onChange={(e) => setIcon(e.target.value)}
-                    maxLength={10}
-                  />
-                </div>
-                <div className="admin-field">
-                  <label htmlFor={`accent-${event.slug}`}>Accent Color</label>
-                  <select
-                    id={`accent-${event.slug}`}
-                    value={accent}
-                    onChange={(e) => setAccent(e.target.value as EventAccent)}
-                  >
-                    <option value="coral">Coral</option>
-                    <option value="teal">Teal</option>
-                    <option value="purple">Purple</option>
-                    <option value="amber">Amber</option>
-                  </select>
-                </div>
-                <div className="admin-field">
-                  <label htmlFor={`order-${event.slug}`}>Display Order</label>
-                  <input
-                    id={`order-${event.slug}`}
-                    type="number"
-                    min={0}
-                    value={order}
-                    onChange={(e) => setOrder(Number(e.target.value))}
-                  />
-                </div>
-              </div>
-            )}
-          </div>
+          <h3>Event Summary &amp; Coordinators</h3>
 
           <div className="admin-field">
             <label htmlFor={`intro-${event.slug}`}>Hero Summary / Intro Line</label>
@@ -419,38 +345,26 @@ export default function EventEditorPanel({ event, role, onUpdated, onDeleted }: 
           </div>
 
           {isSuperAdmin && (
-            <>
+            <div className="admin-form-grid-2">
               <div className="admin-field">
-                <label htmlFor={`visual-${event.slug}`}>Visual Label</label>
-                <input
-                  id={`visual-${event.slug}`}
-                  type="text"
-                  value={visualLabel}
-                  onChange={(e) => setVisualLabel(e.target.value)}
-                  placeholder="e.g., IDEAS / RESEARCH"
+                <label htmlFor={`staff-${event.slug}`}>Staff Coordinators (One per line)</label>
+                <textarea
+                  id={`staff-${event.slug}`}
+                  rows={4}
+                  value={staffText}
+                  onChange={(e) => setStaffText(e.target.value)}
                 />
               </div>
-              <div className="admin-form-grid-2">
-                <div className="admin-field">
-                  <label htmlFor={`staff-${event.slug}`}>Staff Coordinators (One per line)</label>
-                  <textarea
-                    id={`staff-${event.slug}`}
-                    rows={4}
-                    value={staffText}
-                    onChange={(e) => setStaffText(e.target.value)}
-                  />
-                </div>
-                <div className="admin-field">
-                  <label htmlFor={`students-${event.slug}`}>Student Coordinators (One per line)</label>
-                  <textarea
-                    id={`students-${event.slug}`}
-                    rows={4}
-                    value={studentsText}
-                    onChange={(e) => setStudentsText(e.target.value)}
-                  />
-                </div>
+              <div className="admin-field">
+                <label htmlFor={`students-${event.slug}`}>Student Coordinators (One per line)</label>
+                <textarea
+                  id={`students-${event.slug}`}
+                  rows={4}
+                  value={studentsText}
+                  onChange={(e) => setStudentsText(e.target.value)}
+                />
               </div>
-            </>
+            </div>
           )}
         </section>
 
@@ -616,38 +530,6 @@ export default function EventEditorPanel({ event, role, onUpdated, onDeleted }: 
               onChange={(e) => setRoundDescriptions(e.target.value)}
               placeholder="Describe Round 1, Round 2, etc."
             />
-          </div>
-          <div className="admin-field">
-            <label htmlFor={`judging-${event.slug}`}>Judging Criteria</label>
-            <textarea
-              id={`judging-${event.slug}`}
-              rows={3}
-              value={judgingCriteria}
-              onChange={(e) => setJudgingCriteria(e.target.value)}
-              placeholder="Criteria judges will evaluate..."
-            />
-          </div>
-          <div className="admin-form-grid-2">
-            <div className="admin-field">
-              <label htmlFor={`eval-proc-${event.slug}`}>Evaluation Procedures</label>
-              <textarea
-                id={`eval-proc-${event.slug}`}
-                rows={3}
-                value={evaluationProcedures}
-                onChange={(e) => setEvaluationProcedures(e.target.value)}
-                placeholder="How entries are shortlisted and evaluated..."
-              />
-            </div>
-            <div className="admin-field">
-              <label htmlFor={`scoring-${event.slug}`}>Scoring Details</label>
-              <textarea
-                id={`scoring-${event.slug}`}
-                rows={3}
-                value={scoringDetails}
-                onChange={(e) => setScoringDetails(e.target.value)}
-                placeholder="Point breakdown or tie-breaker details..."
-              />
-            </div>
           </div>
         </section>
 
