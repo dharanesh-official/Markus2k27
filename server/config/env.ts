@@ -4,8 +4,8 @@ import crypto from 'crypto'
 dotenv.config()
 
 const nodeEnv = process.env.NODE_ENV || 'development'
-const isProd = nodeEnv === 'production'
 const isVercel = Boolean(process.env.VERCEL)
+const isProd = nodeEnv === 'production' || isVercel
 
 const rawJwtSecret = process.env.JWT_SECRET?.trim() || ''
 const rawMongoUri = process.env.MONGODB_URI?.trim() || ''
