@@ -1,5 +1,5 @@
 import { Router } from 'express'
-import { Types } from 'mongoose'
+import mongoose, { Types } from 'mongoose'
 import { z } from 'zod'
 import { requireAuth, requireEventAccess, requireSuperAdmin } from '../middleware/auth.js'
 import { verifyCsrf } from '../middleware/csrf.js'
@@ -195,7 +195,7 @@ router.patch('/bulk-registration', requireSuperAdmin, verifyCsrf, async (req, re
     }
 
     await Event.updateMany(
-      { slug: { $in: eligibleSlugs } },
+      { slug: mongoose.trusted({ $in: eligibleSlugs }) },
       { $set: { registrationOpen: true, updatedBy: userId } }
     )
 
